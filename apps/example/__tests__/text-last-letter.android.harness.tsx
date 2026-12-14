@@ -7,7 +7,7 @@ type TextRef = ViewDefinitionMap['Text']['view']
 // The layout engine snaps frame edges to whole pixels. With a fractional density that can take a
 // pixel off a Text measured to its exact width, and the TextView wraps its last letter onto a
 // second line that the frame cuts off. On a 1080 px wide screen at density 2.625, "List" wraps to
-// the second row of this layout and used to draw as "Lis" (#945).
+// the second row of this layout and used to draw as "Lis" (#945). Other screens may pass without the fix.
 const titles = ['Render', 'Styles', 'Custom', 'Math', 'Stream', 'List', 'Bench']
 
 describe('Text in a wrapping row', () => {
