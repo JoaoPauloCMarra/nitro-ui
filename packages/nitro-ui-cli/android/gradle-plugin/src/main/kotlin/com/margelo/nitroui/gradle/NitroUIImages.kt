@@ -7,7 +7,6 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileSystemOperations
-import org.gradle.api.model.ObjectFactory
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
@@ -16,7 +15,6 @@ abstract class NitroUIImages : DefaultTask() {
   @get:InputDirectory abstract val inputDirectory: DirectoryProperty
   @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
   @get:Inject abstract val fileSystem: FileSystemOperations
-  @get:Inject abstract val objects: ObjectFactory
 
   @TaskAction fun generate() {
     val input = inputDirectory.get().asFile
@@ -39,8 +37,11 @@ abstract class NitroUIImages : DefaultTask() {
     val drawables = File(output, "drawable")
     drawables.mkdirs()
     val vectorDirectory = File(input, "svg")
-    val vectors = objects.fileTree().from(vectorDirectory).matching { tree -> tree.include("*.svg") }
-    val sources = vectors.files.sortedBy { it.name }
+    // Skips hidden files such as macOS ._ metadata, as Gradle's default excludes did.
+    val vectors = vectorDirectory.listFiles { file ->
+      file.isFile && file.extension == "svg" && !file.name.startsWith(".")
+    } ?: emptyArray()
+    val sources = vectors.sortedBy { it.name }
     for (source in sources) {
       val destination = File(drawables, "${source.nameWithoutExtension}.xml")
       val stream = destination.outputStream()
