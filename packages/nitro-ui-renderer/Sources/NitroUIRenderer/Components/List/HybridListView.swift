@@ -9,6 +9,10 @@ final class HybridListView: HybridListViewSpec {
   var parentReference: (any HybridViewSpec)?
   var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
 
+  func setOnScroll(callback: (any Callback<ScrollEvent, Void>)?) throws {
+    view.collectionView.onScroll = callback
+  }
+
   private static let defaultEstimatedItemSize = 44.0
   private var estimatedItemSize = defaultEstimatedItemSize
   private var contentPadding = UIEdgeInsets.zero
@@ -73,12 +77,7 @@ final class HybridListView: HybridListViewSpec {
       list.refreshControl = control
     }
     control.bounds.origin.y = -offset
-    if let tint {
-      guard let rgba = UInt32(exactly: tint) else { throw RuntimeError("Invalid refresh indicator color.") }
-      control.tintColor = UIColor(rgba: rgba)
-    } else {
-      control.tintColor = nil
-    }
+    control.tintColor = try tint.map(UIColor.init(rgba:))
     if refreshing && control.isRefreshing == false {
       control.beginRefreshing()
     } else if refreshing == false && control.isRefreshing {
