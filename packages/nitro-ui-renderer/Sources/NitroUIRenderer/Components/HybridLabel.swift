@@ -66,13 +66,7 @@ final class HybridLabel: HybridLabelSpec {
     // The first afterUpdate() applies the setting, even when the label joins a window before it. Moving into a window
     // also reports a trait change, which needs no work when the setting is the same.
     guard let appliedContentSizeCategory, contentSizeCategory != appliedContentSizeCategory else { return }
-    needsTextUpdate = true
-    do {
-      try afterUpdate()
-    } catch {
-      UIErrorHandler.report(error)
-    }
-    invalidateLayout()
+    rebuildText()
   }
 
   func setFrame(frame: Frame) throws {
@@ -136,9 +130,7 @@ final class HybridLabel: HybridLabelSpec {
     guard let lines = Int(exactly: numberOfLines), lines >= 0 else {
       throw RuntimeError("numberOfLines must be a nonnegative integer.")
     }
-    guard let rgba = UInt32(exactly: color) else {
-      throw RuntimeError("Text color must be an integer in 0xRRGGBBAA format.")
-    }
+    let textColor = try UIColor(rgba: color)
     if let lineHeight {
       guard lineHeight.isFinite && lineHeight > 0 else {
         throw RuntimeError("lineHeight must be a positive, finite number.")
@@ -153,8 +145,8 @@ final class HybridLabel: HybridLabelSpec {
     // Android sizes text in sp, so it follows the user's font scale. Dynamic Type is the same setting on iOS.
     let metrics = UIFontMetrics.default
     let baseFont: UIFont
-    if let font {
-      baseFont = try AssetFonts.load(name: font, size: fontSize)
+    if let font, let loaded = try AssetFonts.load(name: font, size: fontSize, label: self) {
+      baseFont = loaded
     } else {
       let weight = fontWeight.toUIFontWeight()
       baseFont = UIFont.systemFont(ofSize: fontSize, weight: weight)
@@ -163,7 +155,6 @@ final class HybridLabel: HybridLabelSpec {
     let traits = UITraitCollection(preferredContentSizeCategory: category)
     let resolvedFont = metrics.scaledFont(for: baseFont, compatibleWith: traits)
     let scaledLineHeight = lineHeight.map { metrics.scaledValue(for: $0, compatibleWith: traits) }
-    let textColor = UIColor(rgba: rgba)
 
     switch iosRenderer {
     case .label:
@@ -197,6 +188,21 @@ final class HybridLabel: HybridLabelSpec {
     }
     appliedContentSizeCategory = category
     needsTextUpdate = false
+  }
+
+  /// Shows the downloaded font and lays the text out again, or reports why the font never arrived.
+  func fontSettled() {
+    rebuildText()
+  }
+
+  private func rebuildText() {
+    needsTextUpdate = true
+    do {
+      try afterUpdate()
+    } catch {
+      UIErrorHandler.report(error)
+    }
+    invalidateLayout()
   }
 
   /// Shows `content` as the `core-text` line and requests layout when the line's size changed.
