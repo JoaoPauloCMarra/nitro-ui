@@ -184,6 +184,7 @@ final class HybridLabel: HybridLabelSpec {
                                  truncatesTail: ellipsizeMode == .tail,
                                  lineHeight: scaledLineHeight)
       lineStyle = style
+      view.textColor = textColor
       showLine(style: style)
     }
     appliedContentSizeCategory = category
